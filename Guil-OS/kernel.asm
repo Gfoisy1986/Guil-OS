@@ -1,22 +1,16 @@
-<<<<<<< Updated upstream
-[org 0x8000]            ; Kernel load address
+	[org 0x8000]            ; Kernel load address
+	[BITS 16]
+	global protected_mode
+	db 'GOS!'        ; 4-byte Guil-OS signature
+	start:
+	; Print initial messages
+	
+	
+	; ============================
+	; 16‑bit entry
+	; ============================
+	
 
-[BITS 16]
-global protected_mode
-db 'GOS!'        ; 4-byte Guil-OS signature
-start:
-    ; Print initial messages
-=======
-[org 0x9000]
-[BITS 16]
-global protected_mode
-db 'GOS!'
-
-; ============================
-; 16‑bit entry
-; ============================
-
->>>>>>> Stashed changes
     mov si, message
     call print
     call newline
@@ -45,12 +39,10 @@ db 'GOS!'
     or eax, 1
     mov cr0, eax
 
-<<<<<<< Updated upstream
+
     ; Far jump to 32-bit code
     jmp CODE_SEG:protected_mode
-=======
-    jmp  $    ;CODE_SEG:protected_mode
->>>>>>> Stashed changes
+
 
 ; -------------------------------------------------
 ; À partir d’ici : code 32 bits
