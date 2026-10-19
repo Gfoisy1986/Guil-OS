@@ -1,0 +1,4 @@
+Kernel merge conflict: kernel.asm still has <<<<<<< markers at the bottom, and the “Stashed” block duplicates the whole .data section. Keep one copy. Also decide whether the final padding should be 55808 or 200*512. Anything above KERNEL_SECTORS won’t be loaded, so the two need to agree.
+Cleaner entry point: instead of the bootloader skipping 4 bytes, you could put jmp short start right after db 'GOS!' in the kernel and have the bootloader jump to 0x8000. Either works, but not both.
+build.sh: it also has conflict markers, and it references $KERNEL and $BOOTLOADER variables that are never defined. Keep the “Updated upstream” side, which uses bootloader.bin and kernel.bin.
+IDT init: .init_idt_loop sits after isr_default, so it is dead code, and the default IDT entries are never filled. Any unexpected interrupt will triple-fault.
