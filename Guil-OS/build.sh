@@ -20,6 +20,7 @@ echo "🧠 Generating $DATA_ASM with file_table_start..."
 
 sector=$START_SECTOR
 
+
 for file in "$FILE_DIR"/*; do
     [ -f "$file" ] || continue
     filename=$(basename "$file")
@@ -27,10 +28,9 @@ for file in "$FILE_DIR"/*; do
     sectors=$(( (filesize + SECTOR_SIZE - 1) / SECTOR_SIZE ))
 
     echo "    db \"${filename}|${sector}\", 0x0A" >> "$DATA_ASM"
-    sector=$((sector + sectors))
+  
 done
 
-<<<<<<< Updated upstream
 echo "    db 0" >> "$DATA_ASM"
 echo "" >> "$DATA_ASM"
 echo "✅ $DATA_ASM updated successfully."
@@ -42,21 +42,7 @@ rm -f "$IMG" "$FILE_TABLE"
 echo "🔧 Assembling bootloader and kernel..."
 nasm -f bin -o bootloader.bin bootloader.asm || exit 1
 nasm -f bin -o kernel.bin kernel.asm || exit 1
-=======
-echo "🔧 Assembling bootloader and kernel..."
-nasm -f bin -o "$KERNEL" kernel.asm
 
-
-
-# --- Compute kernel sectors and export to kernel_size.inc ---
-
-
-
-
-
-nasm -f bin -o "$BOOTLOADER" bootloader.asm
-
->>>>>>> Stashed changes
 
 # --- Create blank image ---
 echo "📦 Creating blank image..."
@@ -87,8 +73,9 @@ for file in "$FILE_DIR"/*; do
     sector=$((sector + sectors))
 done
 
+
 # --- Embed file_table.txt at sector 121 ---
-echo "📝 Embedding $FILE_TABLE at sector 121..."
+echo "📝 Embedding $FILE_TABLE at sector 121.."
 echo -e "\n" >> "$FILE_TABLE"
 dd if="$FILE_TABLE" of="$IMG" bs=$SECTOR_SIZE seek=121 conv=notrunc
 

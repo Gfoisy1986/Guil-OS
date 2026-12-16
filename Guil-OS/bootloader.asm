@@ -19,7 +19,7 @@ start:
     sti
     cld
 
-    mov [boot_drive], dl
+    ;mov [boot_drive], dl
     mov si, msg_loading
     call print
 
