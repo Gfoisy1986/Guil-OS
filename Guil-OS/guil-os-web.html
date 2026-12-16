@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Guil-OS Web</title>
+<style>
+:root{--bg:#0b0d0c;--fg:#c8d0cc;--dim:#6b756f;--accent:#7ee2a8;--bar:#2a312d;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0b0d0c;--fg:#c8d0cc;--dim:#6b756f;--accent:#7ee2a8;--bar:#2a312d}}
+:root[data-theme="dark"]{--bg:#0b0d0c;--fg:#c8d0cc;--dim:#6b756f;--accent:#7ee2a8;--bar:#2a312d}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--fg)}
+body{display:flex;flex-direction:column;align-items:center;font-family:ui-monospace,Menlo,Consolas,"DejaVu Sans Mono",monospace}
+#top{width:100%;max-width:100%;padding:6px 10px;font-size:12px;color:var(--dim);border-bottom:1px solid var(--bar);box-sizing:border-box}
+#top b{color:var(--accent)}
+#wrap{flex:1;width:100%;overflow:auto;display:flex;justify-content:center;padding:10px;box-sizing:border-box}
+#scr{margin:0;font-size:clamp(8px,1.7vw,15px);line-height:1.25;white-space:pre;cursor:text;user-select:none}
+.cur{background:var(--fg);color:var(--bg)}
+.bar{color:var(--accent)}
+#kb{position:fixed;opacity:0;left:0;top:0;width:1px;height:1px}
+</style>
+</head>
+<body>
+<div id="top"><b>Guil-OS Web</b> · modules: <span id="mods"></span> · click terminal to focus · PgUp/PgDn scroll</div>
+<div id="wrap"><pre id="scr" tabindex="0"></pre></div>
+<input id="kb" autocomplete="off" autocapitalize="off" spellcheck="false">
+<script>
+/* =========================================================
+   KERNEL: tiny module bus. Everything else is a module.
+   A module = { name, init(K), cmds:{ "-name": fn(args,K) } }
+   ========================================================= */
+const K = {
+  mods: {}, cmds: {}, help: {},
+  register(m){
+    this.mods[m.name] = m;
+    for (const [c, f] of Object.entries(m.cmds || {})) {
+      this.cmds[c] = f; this.help[c] = (m.help || {})[c] || '';
+    }
+  },
+  boot(order){ order.forEach(n => this.mods[n].init && this.mods[n].init(this)); }
+};
+
+/* ---------- module: fs  (name|sector table, 512 B sectors, like build.sh) ---------- */
+K.register({ name:'fs',
+  init(K){
+    const SEED = {
+      elie:"Bro its me\n\n"+["0","1","0","2","0","3","0","1"].map(d=>d.repeat(54)).join("\n"),
+      gui:"Humm this is a test!",
+      hello:"hellog",
+      humm:"ahah heya this another test!"
+    };
+    K.fs = { START:123, SECTOR:512, files:{...SEED},
+      table(){ let s=this.START; return Object.entries(this.files).map(([n,t])=>{
+        const e={name:n,sector:s}; s+=Math.max(1,Math.ceil(t.length/this.SECTOR)); return e; }); },
+      read(n){ const t=this.files[n]; return t==null?null:t.slice(0,this.SECTOR-1); } // 1 sector, null-terminated
+    };
+  },
+  help:{'-ls':'list files (name|sector)','-cat':"-cat 'filename' print a file",'-crt':'-crt name  create file','-wrt':'-wrt name text...  write file'},
+  cmds:{
+    '-ls':(a,K)=>K.screen.print("\n"+K.fs.table().map(e=>`${e.name}|${e.sector}`).join("\n")+"\n"),
+    '-cat':(a,K)=>{ const t=K.fs.read(a[0]); K.screen.print(t==null?"\nError: File not found\n":"\n"+t+"\n"); },
+    '-crt':(a,K)=>{ if(!a[0]) return K.screen.print("\nusage: -crt name\n");
+      K.fs.files[a[0]]=K.fs.files[a[0]]||""; K.screen.print("\ncreated "+a[0]+"\n"); },
+    '-wrt':(a,K)=>{ if(!a[0]||!(a[0] in K.fs.files)) return K.screen.print("\nError: File not found\n");
+      K.fs.files[a[0]]=a.slice(1).join(" "); K.screen.print("\nwritten\n"); }
+  }});
+
+/* ---------- module: screen  (text_buffer + scroll_offset + scrollbar, 80x25) ---------- */
+K.register({ name:'screen',
+  init(K){
+    const COLS=80, VIS=24, el=document.getElementById('scr');
+    const S = K.screen = { lines:[""], off:0, follow:true, input:"", PROMPT:"ADMIN @ Guil-OS: ",
+      print(str){
+        for (const ch of str) {
+          if (ch==="\n" || S.lines[S.lines.length-1].length >= COLS-1) S.lines.push("");
+          if (ch!=="\n") S.lines[S.lines.length-1] += ch;
+        }
+        if (S.follow) S.off = S.max(); S.draw();
+      },
+      max(){ return Math.max(0, S.lines.length - VIS); },
+      scroll(d){ S.off = Math.min(S.max(), Math.max(0, S.off+d)); S.follow = S.off===S.max(); S.draw(); },
+      clear(){ S.lines=[""]; S.off=0; S.follow=true; S.draw(); },
+      draw(){
+        const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+        const m=S.max(), thumb = m? Math.round(S.off*(VIS-1)/m) : 0;
+        let out="";
+        for (let r=0;r<VIS;r++){
+          const l=(S.lines[S.off+r]||"").padEnd(COLS-1," ");
+          out += esc(l) + `<span class="bar">${r===thumb?"█":" "}</span>\n`;
+        }
+        const row=(S.PROMPT+S.input).padEnd(COLS-1," ").slice(0,COLS-1);
+        const p=Math.min(COLS-2,(S.PROMPT+S.input).length);
+        out += esc(row.slice(0,p))+`<span class="cur">${esc(row[p]||" ")}</span>`+esc(row.slice(p+1));
+        el.innerHTML = out;
+      }};
+    el.addEventListener('click',()=>document.getElementById('kb').focus());
+    document.getElementById('kb').focus();
+  }});
+
+/* ---------- module: keyboard  (IRQ1 analog: 128-entry circular buffer) ---------- */
+K.register({ name:'keyboard',
+  init(K){
+    const kb = K.kbd = { buf:new Array(128), head:0, tail:0,
+      push(e){ kb.buf[kb.head]=e; kb.head=(kb.head+1)&127; },
+      get(){ if(kb.head===kb.tail) return null; const e=kb.buf[kb.tail]; kb.tail=(kb.tail+1)&127; return e; } };
+    document.addEventListener('keydown',e=>{
+      if (e.ctrlKey||e.metaKey||e.altKey) return;
+      const nav=['Enter','Backspace','PageUp','PageDown','ArrowUp','ArrowDown','Tab'];
+      if (e.key.length===1 || nav.includes(e.key)) { e.preventDefault(); kb.push({key:e.key}); }
+    });
+  }});
+
+/* ---------- module: shell  (parse_command + history) ---------- */
+K.register({ name:'shell',
+  init(K){
+    const S=K.screen, hist=[]; let hi=0;
+    K.timerHandlers.push(()=>{            // runs on every timer tick (IRQ0 analog)
+      let e; while ((e=K.kbd.get())) {
+        if (e.key==='Enter'){ const line=S.input; S.input=""; S.follow=true;
+          S.print(S.PROMPT+line+"\n"); if(line.trim()){ hist.push(line); hi=hist.length; run(line); } }
+        else if (e.key==='Backspace') S.input=S.input.slice(0,-1);
+        else if (e.key==='PageUp') S.scroll(-12);
+        else if (e.key==='PageDown') S.scroll(12);
+        else if (e.key==='ArrowUp'){ if(hi>0) S.input=hist[--hi]; }
+        else if (e.key==='ArrowDown'){ S.input = hi<hist.length-1 ? hist[++hi] : (hi=hist.length,""); }
+        else if (e.key==='Tab'){ const m=Object.keys(K.cmds).filter(c=>c.startsWith(S.input)); if(m.length===1) S.input=m[0]+" "; }
+        else if (S.input.length<128) S.input+=e.key;
+        S.draw();
+      }
+    });
+    function run(line){
+      const [cmd,...args]=line.trim().split(/\s+/);
+      const f=K.cmds[cmd];
+      f ? f(args,K) : S.print("\n  unknown command!\n\n");
+    }
+  },
+  help:{'-help':'list commands','-clear':'reset the shell','-mods':'list loaded modules'},
+  cmds:{
+    '-help':(a,K)=>K.screen.print("\n"+Object.keys(K.cmds).sort().map(c=>`  cmd:  ${c.padEnd(8)} <${K.help[c]}>`).join("\n\n")+"\n\n"),
+    '-clear':(a,K)=>K.screen.clear(),
+    '-mods':(a,K)=>K.screen.print("\n"+Object.keys(K.mods).map(m=>"  "+m).join("\n")+"\n")
+  }});
+
+/* ---------- module: timer  (PIT 100 Hz analog) ---------- */
+K.register({ name:'timer',
+  init(K){ K.ticks=0; setInterval(()=>{ K.ticks++; K.timerHandlers.forEach(h=>h()); },10); }});
+
+/* ---------- boot ---------- */
+K.timerHandlers=[];
+K.boot(['fs','screen','keyboard','shell','timer']);
+document.getElementById('mods').textContent = Object.keys(K.mods).join(' ');
+K.screen.print("Guil-OS Web v0.1 - kernel up n running!\n  cmd:  -help <list command>\n");
+</script>
+</body>
+</html>
