@@ -1,113 +1,127 @@
-# Guil-OS
-## Bare-Metal Guillaume Foisy OS
- 
-### Version V0.1-Devel x86_32 bits protected mode
+# **Guil‑OS — A Minimalist, Modular, Bare‑Metal x86 Operating System**
 
--Currently finish hazzardous pointer n starting integrating FAT32... A New bootloader incoming....
+Guil‑OS is a lightweight, modular, and fully hand‑crafted operating system designed for retro x86_64 hardware.  
 
+---
 
-- file/    File_system folder
-
-- rtns/    Routine folder
-
-- docs/    Documentation folder
-
-- asm/     kernel asm section folder
+## 🚀 **Features**
 
 
+### ** Brand new Bootloader**
+- Now scan if Guil-OS is present on drive...
 
-* The bash script build everything and auto create 'file_table.txt'...
+### **🧠 Protected Mode Kernel**
+- Custom GDT  
+- Custom IDT (256 entries)  
+- PIC remapping  
+- IRQ0 (timer) + IRQ1 (keyboard)  
+- Clean interrupt handlers  
+- Fully 32‑bit environment  
 
-* File are 1 sector (512 byte max) & auto null terminate by the bash script...
+### **⌨️ Modern Keyboard Driver (IRQ‑Driven)**
+- Scancode → ASCII translation  
+- Shift / Ctrl / Alt state tracking  
+- Backspace, Enter, Tab  
+- Extended keys (0xE0)  
+- Arrow keys (left/right/up/down)  
+- Circular input buffer  
+- No polling — fully interrupt‑driven  
 
-* Simply add file to 'file' directory whitout any extension it will build whitin automaticaly...
+### **🖥️ Text‑Mode Terminal**
+- 80×25 VGA text mode  
+- Custom text buffer  
+- Cursor management  
+- Line editing (backspace, redraw)  
+- Shell input system  
 
-### Build requirement RPI500 aarch64 (MX Linux -debian based)
+### **🧩 Modular Architecture**
+- Clear separation of kernel, drivers, and userland  
+- Minimal dependencies  
+- Clean, readable assembly  
+- Designed for future scripting integration (GF-Lang)
 
-- BE AWARE path to binary maybe diffrent base on your own distro and architecture...
-
-  May have to edit bash script accordingly....
 
 
+---
 
+## 🛠️ **Build & Run**
+
+### **Requirements**
+- NASM  
+- QEMU or real hardware  
+- A bootloader (included or external)  
+
+### **Build**
 ```bash
-sudo apt install nasm
+nasm -f bin kernel.asm -o kernel.bin
 ```
 
-
+### **Run in QEMU**
 ```bash
-sudo apt install qemu-system-x86
+qemu-system-i386 -kernel kernel.bin
 ```
 
+### **Run on real hardware**
+Flash to USB or floppy image and boot directly.
 
-### PATH to binary
+---
 
+## 🧭 **Project Goals**
 
-```bash
-/usr/bin/nasm
-```
+### **Short‑Term**
+- Finalize keyboard driver  
+- Add TTY switching (Alt+F1/F2/F3)  
+- Improve shell input  
+- Add timer‑based features  
+- Scheduler
+- File I/O
+- Drivers..._
+- Retrofacto Kernel
 
+### **Long‑Term**
+- Full network stack (GF‑NetStack)  
+- GF-Lang scripting + compiler
+- Graphical terminal  
+- Mobile light web browser
+- Isometric 2D engine
+- Lightweight window system  
 
-```bash
-/usr/bin/qemu-system-i386
-```
+---
 
+## 📚 **Philosophy**
 
+Guil‑OS is built on three principles:
 
-## 🔧 Execute & Builds MX Linux arm64
+### **1. Modularity**
+Every component is small, isolated, and understandable.
 
-```bash
- ./build.sh
-```
+### **2. Maintainability**
+Readable code > clever hacks.  
+Future contributors should feel at home.
 
-```bash
-/usr/bin/qemu-system-i386 -vga std -drive format=raw,file=os.img
-```
+### **3. Ecological Computing**
+Old hardware deserves a second life.  
+Software should empower, not consume.
 
-## 🔧 Execute & Builds Image on ming-w64 win-11 64 bits...
+---
 
-```bash
-cd ~/Guil-OS/Guil-OS/x86/32BITS/Devel/V0.1-Devel
-```
+## 🤝 **Contributing**
 
-```bash
-./build.sh
-```
+Contributions are welcome!  
+Whether you want to fix a bug, add a driver, or improve documentation, feel free to open an issue or submit a pull request.
 
-```bash
-qemu-system-i386 -vga std -drive format=raw,file=os.img
-```
+---
 
-### En Devel... (TO DO)
+## 📜 **License**
 
-* [DONE] Strippe down bootloader...
+MIT License — simple, permissive, contributor‑friendly.
 
-* [DONE] Strippe down kernel...
+---
 
-* Comment out every line of bootloader...
+## 🧑‍💻 **Author**
 
-* Comment out every line of kernel when the version is done...
+**Guillaume Foisy** — Architect and technical lead of Guil‑OS  
+Passionate about retro hardware, modular design, and ethical computing.
 
-* [Done] Repair -cat cmd...
+---
 
-* [DONE] Repair -ls cmd...
-
-* ADD -clear cmd to reset the shell...
-
-* ADD -wait to press enter before returning to shell...
-
-* ADD repair PAGE_UP DOWN & scrolling & SCROLLBAR...
-
-* [HAHAHA omg have to redone i loss data!] Repair hazzardous pointer in the SHELL...
-
-* IF SO add -wrt CMD & -crt CMD (create [-crt]  & write [-wrt] ) ...
-
-* ADD More flexibility in term of size of files add per size instead of sector...
-
-* ADD more option to file_system  name | sector | size | extension maybe...
-
-* ADD compression & encryption...
-
-* ADD UTF8 support to the shell via ...
-
-* Optimize thing out on side of memory usage...
