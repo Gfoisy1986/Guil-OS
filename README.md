@@ -1,6 +1,6 @@
 # **Guil‑OS — A Minimalist, Modular, Bare‑Metal x86 Operating System**
 
-Guil‑OS is a lightweight, modular, and fully hand‑crafted operating system designed for retro x86_64 hardware.  
+Guil‑OS is a lightweight, modular, and fully hand‑crafted operating system designed for retro x86 hardware.  
 
 ---
 
