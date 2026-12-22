@@ -80,7 +80,7 @@ Flash to USB or floppy image and boot directly.
 
 ### **Long‑Term**
 - Full network stack (GF‑NetStack)  
-- GF-Lang scripting + compiler
+- GF-Lang wrapper (asm --> GF-Lang --> Tcl/tk or other app system!)
 - Graphical terminal  
 - Mobile light web browser
 - Isometric 2D engine
